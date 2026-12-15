@@ -1,4 +1,4 @@
-import type { Mode, Preset, PresetInput, Track } from '../types'
+import type { DeviceId, Mode, Preset, PresetInput, Track } from '../types'
 
 async function req<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
   const r = await fetch(url, {
@@ -17,7 +17,7 @@ export const httpApi = {
   deletePreset: (id: number) => req<void>(`/api/presets/${id}`, 'DELETE'),
 
   tracks: () => req<Track[]>('/api/tracks'),
-  createTrack: (name: string) => req<Track>('/api/tracks', 'POST', { name }),
+  createTrack: (name: string, device: DeviceId) => req<Track>('/api/tracks', 'POST', { name, device }),
   updateTrack: (id: number, t: { name: string; notes: string }) => req<Track>(`/api/tracks/${id}`, 'PUT', t),
   deleteTrack: (id: number) => req<void>(`/api/tracks/${id}`, 'DELETE'),
   setSlot: (id: number, mode: Mode, slot: number, presetId: number | null) =>

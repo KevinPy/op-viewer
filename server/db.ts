@@ -39,3 +39,6 @@ CREATE TABLE IF NOT EXISTS track_slots (
   PRIMARY KEY (track_id, mode, slot)
 );
 `)
+
+const trackCols = db.prepare('PRAGMA table_info(tracks)').all() as { name: string }[]
+if (!trackCols.some((c) => c.name === 'device')) db.exec("ALTER TABLE tracks ADD COLUMN device TEXT NOT NULL DEFAULT 'op1'")

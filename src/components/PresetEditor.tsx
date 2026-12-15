@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Mode, Preset, PresetInput } from '../types'
-import { KINDS, describe, emptyData } from '../catalog'
+import { catalogs, describe, emptyData } from '../catalog'
 import { ModuleCard } from './ModuleCard'
 
 interface Props {
@@ -62,14 +62,14 @@ export function PresetEditor({ initial, onSave, onDelete, onDuplicate }: Props) 
         <textarea placeholder="notes" rows={2} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
       </div>
 
-      {KINDS.map((kind) => (
+      {catalogs[draft.device].layout.map((entry) => (
         <ModuleCard
-          key={`${draft.mode}-${kind}`}
+          key={`${draft.mode}-${entry.kind}`}
           device={draft.device}
           mode={draft.mode}
-          kind={kind}
-          state={draft.data[kind]}
-          onChange={(s) => set({ data: { ...draft.data, [kind]: s } })}
+          entry={entry}
+          state={draft.data[entry.kind] ?? { id: null, enabled: false, params: {} }}
+          onChange={(s) => set({ data: { ...draft.data, [entry.kind]: s } })}
         />
       ))}
 

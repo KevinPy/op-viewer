@@ -23,8 +23,8 @@ const toPreset = (r: Row): Preset => ({
 const parseInput = (b: any): PresetInput | string => {
   if (!b || typeof b.name !== 'string' || !b.name.trim()) return 'name required'
   if (b.mode !== 'synth' && b.mode !== 'drum') return 'invalid mode'
-  if (typeof b.device !== 'string') return 'device required'
-  if (!b.data?.engine || !b.data?.envelope || !b.data?.fx || !b.data?.lfo) return 'invalid data'
+  if (b.device !== 'op1' && b.device !== 'opxy') return 'invalid device'
+  if (!b.data || typeof b.data !== 'object' || !b.data.engine) return 'invalid data'
   return {
     device: b.device,
     mode: b.mode,
@@ -78,6 +78,7 @@ const loadTracks = (id?: string): Track[] => {
   const slots = db.prepare('SELECT * FROM track_slots ORDER BY mode, slot').all() as Row[]
   return tracks.map((t) => ({
     id: t.id,
+    device: t.device,
     name: t.name,
     notes: t.notes,
     createdAt: t.created_at,
@@ -92,7 +93,8 @@ app.get('/api/tracks', (c) => c.json(loadTracks()))
 app.post('/api/tracks', async (c) => {
   const b: any = await c.req.json()
   if (typeof b?.name !== 'string' || !b.name.trim()) return c.json({ error: 'name required' }, 400)
-  const r = db.prepare('INSERT INTO tracks (name, notes) VALUES (?,?)').run(b.name.trim(), String(b.notes ?? ''))
+  const device = b.device === 'opxy' ? 'opxy' : 'op1'
+  const r = db.prepare('INSERT INTO tracks (name, notes, device) VALUES (?,?,?)').run(b.name.trim(), String(b.notes ?? ''), device)
   return c.json(loadTracks(String(r.lastInsertRowid))[0], 201)
 })
 

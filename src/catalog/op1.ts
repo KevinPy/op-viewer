@@ -3,35 +3,15 @@
  * Ordre des paramètres = ordre des encodeurs : bleu, ocre, gris, orange.
  * `null` = encodeur sans paramètre pour cette couche.
  */
-import type { DeviceCatalog, Encoder, Layer, ModuleDef, ParamDef } from '../types'
+import type { DeviceCatalog } from '../types'
+import { makeRows, mod } from './helpers'
 
-type Item = string | [label: string, options: string[]] | null
-
-const ENC: Encoder[] = ['blue', 'ochre', 'gray', 'orange']
-
-const row = (layer: Layer, ...items: Item[]): ParamDef[] =>
-  items.flatMap((it, i) => {
-    if (it === null) return []
-    const [label, options] = typeof it === 'string' ? [it, undefined] : it
-    return [{ encoder: ENC[i], layer, label, ...(options ? { options } : {}) }]
-  })
-
-const turn = (...i: Item[]) => row('turn', ...i)
-const tap = (...i: Item[]) => row('tap', ...i)
-const shift = (...i: Item[]) => row('shift', ...i)
-const shiftTap = (...i: Item[]) => row('shift-tap', ...i)
-
-const mod = (id: string, label: string, params: ParamDef[], note?: string): ModuleDef => ({
-  id,
-  label,
-  params,
-  note,
-})
+const { turn, tap, shift, shiftTap } = makeRows(['blue', 'ochre', 'gray', 'orange'])
 
 const DEST = ['synth engine', 'envelope', 'fx', 'main']
 
 // ─── T1 · synth engines ──────────────────────────────────────────────────────
-const synthEngines: ModuleDef[] = [
+const synthEngines: ReturnType<typeof mod>[] = [
   mod('amp', 'amp', turn('volume', 'compressor', 'tone', 'overdrive'), 'Écran lié à la source input. T2 sur cet écran = tuner.'),
   mod('cluster', 'cluster', turn('wave number', 'wave envelope', 'spread', 'unitor')),
   mod('digital', 'digital', turn('wave shaper', 'octave', 'detune and ring modulation', 'digitalness')),
@@ -82,7 +62,7 @@ const synthEnvelope = mod(
 )
 
 // ─── T1 · drum engines ───────────────────────────────────────────────────────
-const drumEngines: ModuleDef[] = [
+const drumEngines: ReturnType<typeof mod>[] = [
   mod(
     'drum-sampler',
     'drum sampler',
@@ -108,7 +88,7 @@ const drumEngines: ModuleDef[] = [
 const drumEnvelope = mod('drum-envelope', 'drum envelope', turn('attack', 'gain', 'release', 'timing'), 'Processeur de transitoires.')
 
 // ─── T3 · effets (communs synth / drum) ──────────────────────────────────────
-const fx: ModuleDef[] = [
+const fx: ReturnType<typeof mod>[] = [
   mod('cwo', 'cwo', turn('frequency', 'delay', 'feedback', 'sideband')),
   mod('delay', 'delay', turn('range', 'speed', 'feedback', 'level')),
   mod('fazer', 'fazer', turn('frequency', 'feedback', 'speed', 'depth')),
@@ -122,7 +102,7 @@ const fx: ModuleDef[] = [
 ]
 
 // ─── T4 · LFO (communs synth / drum) ─────────────────────────────────────────
-const lfo: ModuleDef[] = [
+const lfo: ReturnType<typeof mod>[] = [
   mod('random-lfo', 'random lfo', [
     ...turn('speed', 'amount', ['destination', DEST], 'envelope'),
     ...tap(null, null, null, 'parameter'),
@@ -152,10 +132,21 @@ const lfo: ModuleDef[] = [
 export const op1: DeviceCatalog = {
   id: 'op1',
   label: 'OP–1 field',
+  encoders: [
+    { id: 'blue', label: 'blue' },
+    { id: 'ochre', label: 'ochre' },
+    { id: 'gray', label: 'gray' },
+    { id: 'orange', label: 'orange' },
+  ],
+  layout: [
+    { kind: 'engine', code: 'T1', title: 'engine' },
+    { kind: 'envelope', code: 'T2', title: 'envelope' },
+    { kind: 'fx', code: 'T3', title: 'fx', optional: true },
+    { kind: 'lfo', code: 'T4', title: 'lfo', optional: true },
+  ],
+  slotTitle: { synth: 'synth · touches 1–8', drum: 'drum · touches 1–8' },
   modes: {
-    synth: { engines: synthEngines, envelope: synthEnvelope },
-    drum: { engines: drumEngines, envelope: drumEnvelope },
+    synth: { engine: synthEngines, envelope: [synthEnvelope], fx, lfo },
+    drum: { engine: drumEngines, envelope: [drumEnvelope], fx, lfo },
   },
-  fx,
-  lfo,
 }

@@ -1,9 +1,13 @@
-export type DeviceId = 'op1' // 'opxy' plus tard
+export type DeviceId = 'op1' | 'opxy'
 export type Mode = 'synth' | 'drum'
-export type ModuleKind = 'engine' | 'envelope' | 'fx' | 'lfo'
+export type ModuleKind = 'engine' | 'envelope' | 'filter' | 'fx' | 'lfo'
 
-/** Les 4 encodeurs, de gauche à droite */
-export type Encoder = 'blue' | 'ochre' | 'gray' | 'orange'
+/** id d'encodeur (OP-1 : blue/ochre/gray/orange · OP-XY : dark/mid/light/white), de gauche à droite */
+export type Encoder = string
+export interface EncoderDef {
+  id: Encoder
+  label: string
+}
 /** turn: rotation · tap: clic · shift: shift + rotation · shift-tap: shift + clic */
 export type Layer = 'turn' | 'tap' | 'shift' | 'shift-tap'
 
@@ -13,6 +17,8 @@ export interface ParamDef {
   label: string
   /** liste de choix connus ; sinon valeur numérique libre (telle qu'affichée par l'OP-1) */
   options?: string[]
+  /** saisie texte libre (valeur non numérique, non énumérée dans le guide) */
+  text?: boolean
 }
 
 export interface ModuleDef {
@@ -20,19 +26,25 @@ export interface ModuleDef {
   label: string
   params: ParamDef[]
   note?: string
+  /** libellés des lignes (par défaut : turn / tap / shift + turn / shift + tap) */
+  layerLabels?: Partial<Record<Layer, string>>
 }
 
-export interface ModeCatalog {
-  engines: ModuleDef[]
-  envelope: ModuleDef
+export interface LayoutEntry {
+  kind: ModuleKind
+  /** repère sur l'appareil : T1…T4 (OP-1), M1…M4 (OP-XY) */
+  code: string
+  title: string
+  optional?: boolean
 }
 
 export interface DeviceCatalog {
   id: DeviceId
   label: string
-  modes: Record<Mode, ModeCatalog>
-  fx: ModuleDef[]
-  lfo: ModuleDef[]
+  encoders: EncoderDef[]
+  layout: LayoutEntry[]
+  slotTitle: Record<Mode, string>
+  modes: Record<Mode, Partial<Record<ModuleKind, ModuleDef[]>>>
 }
 
 export type ParamValue = number | string | null
@@ -44,12 +56,7 @@ export interface ModuleState {
   params: Record<string, ParamValue>
 }
 
-export interface PresetData {
-  engine: ModuleState
-  envelope: ModuleState
-  fx: ModuleState
-  lfo: ModuleState
-}
+export type PresetData = Partial<Record<ModuleKind, ModuleState>>
 
 export interface PresetInput {
   device: DeviceId
@@ -75,6 +82,7 @@ export interface TrackSlot {
 
 export interface Track {
   id: number
+  device: DeviceId
   name: string
   notes: string
   createdAt: string

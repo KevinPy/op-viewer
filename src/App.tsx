@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './api'
-import { emptyPreset, findModule, modulesFor } from './catalog'
+import { useTheme } from './theme'
+import { DEVICES, emptyPreset, findModule, modulesFor } from './catalog'
 import { PresetEditor } from './components/PresetEditor'
 import { TracksView } from './components/TracksView'
-import type { Mode, Preset, PresetInput, Track } from './types'
+import type { DeviceId, Mode, Preset, PresetInput, Track } from './types'
 
 type Sel = number | 'new' | null
 
 export default function App() {
+  const [device, setDevice] = useState<DeviceId>(() => (localStorage.getItem('op-presets.device') as DeviceId | null) ?? 'op1')
   const [view, setView] = useState<'presets' | 'tracks'>('presets')
   const [presets, setPresets] = useState<Preset[]>([])
   const [tracks, setTracks] = useState<Track[]>([])
@@ -18,6 +20,7 @@ export default function App() {
   const [engine, setEngine] = useState('')
   const [favOnly, setFavOnly] = useState(false)
   const [error, setError] = useState('')
+  const [theme, toggleTheme] = useTheme()
 
   useEffect(() => {
     Promise.all([api.presets(), api.tracks()])
@@ -27,15 +30,23 @@ export default function App() {
 
   const reloadTracks = () => api.tracks().then(setTracks)
 
+  const changeDevice = (d: DeviceId) => {
+    localStorage.setItem('op-presets.device', d)
+    setDevice(d)
+    setSel(null)
+    setEngine('')
+  }
+
   const engines = useMemo(
-    () => (mode ? modulesFor('op1', mode, 'engine') : [...modulesFor('op1', 'synth', 'engine'), ...modulesFor('op1', 'drum', 'engine')]),
-    [mode],
+    () => (mode ? modulesFor(device, mode, 'engine') : [...modulesFor(device, 'synth', 'engine'), ...modulesFor(device, 'drum', 'engine')]),
+    [device, mode],
   )
 
   const shown = presets.filter((p) => {
+    if (p.device !== device) return false
     if (mode && p.mode !== mode) return false
     if (favOnly && !p.favorite) return false
-    if (engine && p.data.engine.id !== engine) return false
+    if (engine && p.data.engine?.id !== engine) return false
     const s = q.trim().toLowerCase()
     return !s || [p.name, p.notes, ...p.tags].some((x) => x.toLowerCase().includes(s))
   })
@@ -70,14 +81,21 @@ export default function App() {
   return (
     <div className="app">
       <nav>
-        <strong>OP–1 presets</strong>
+        <strong>presets</strong>
+        <select value={device} onChange={(e) => changeDevice(e.target.value as DeviceId)} aria-label="appareil">
+          {DEVICES.map((d) => (
+            <option key={d.id} value={d.id}>{d.label}</option>
+          ))}
+        </select>
         <button className={view === 'presets' ? 'active' : ''} onClick={() => setView('presets')}>Presets</button>
         <button className={view === 'tracks' ? 'active' : ''} onClick={() => setView('tracks')}>Tracks</button>
         {error && <span className="error">{error}</span>}
+        <span className="spacer" />
+        <button onClick={toggleTheme} title="thème" aria-label="changer de thème">{theme === 'dark' ? '☀ light' : '☾ dark'}</button>
       </nav>
 
       {view === 'tracks' ? (
-        <TracksView tracks={tracks} presets={presets} onChange={onTrackChange} />
+        <TracksView key={device} device={device} tracks={tracks.filter((t) => t.device === device)} presets={presets} onChange={onTrackChange} />
       ) : (
         <div className="presets">
           <aside>
@@ -112,7 +130,7 @@ export default function App() {
                 <li key={p.id} className={p.id === sel ? 'active' : ''} onClick={() => setSel(p.id)}>
                   <span>{p.favorite ? '★ ' : ''}{p.name}</span>
                   <small>
-                    {p.mode} · {findModule(p.device, p.mode, 'engine', p.data.engine.id)?.label}
+                    {p.mode} · {findModule(p.device, p.mode, 'engine', p.data.engine?.id)?.label}
                     {p.tags.length ? ` · ${p.tags.join(', ')}` : ''}
                   </small>
                 </li>
@@ -123,7 +141,7 @@ export default function App() {
 
           <main>
             {sel === 'new' ? (
-              <PresetEditor key={`new-${newMode}`} initial={emptyPreset('op1', newMode)} onSave={onSave} />
+              <PresetEditor key={`new-${device}-${newMode}`} initial={emptyPreset(device, newMode)} onSave={onSave} />
             ) : current ? (
               <PresetEditor key={current.id} initial={current} onSave={onSave} onDelete={onDelete} onDuplicate={onDuplicate} />
             ) : (

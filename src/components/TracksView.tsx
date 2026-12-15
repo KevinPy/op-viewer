@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { describe, findModule } from '../catalog'
-import type { Mode, Preset, Track } from '../types'
+import { catalogs, describe, findModule } from '../catalog'
+import type { DeviceId, Mode, Preset, Track } from '../types'
 
 interface Props {
+  device: DeviceId
   tracks: Track[]
   presets: Preset[]
   onChange: (t: Track | { deleted: number }) => void
@@ -11,7 +12,7 @@ interface Props {
 
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8]
 
-export function TracksView({ tracks, presets, onChange }: Props) {
+export function TracksView({ device, tracks, presets, onChange }: Props) {
   const [sel, setSel] = useState<number | null>(tracks[0]?.id ?? null)
   const [name, setName] = useState('')
   const track = tracks.find((t) => t.id === sel)
@@ -23,7 +24,7 @@ export function TracksView({ tracks, presets, onChange }: Props) {
 
   const create = async () => {
     if (!name.trim()) return
-    const t = await api.createTrack(name)
+    const t = await api.createTrack(name, device)
     onChange(t)
     setSel(t.id)
     setName('')
@@ -81,7 +82,7 @@ export function TracksView({ tracks, presets, onChange }: Props) {
           {(['synth', 'drum'] as const).map((mode) => (
             <section key={mode} className="card">
               <header>
-                <h3>{mode} · touches 1–8</h3>
+                <h3>{catalogs[device].slotTitle[mode]}</h3>
               </header>
               <div className="slots">
                 {SLOTS.map((s) => {
@@ -92,7 +93,7 @@ export function TracksView({ tracks, presets, onChange }: Props) {
                       <b>{s}</b>
                       <select value={cur?.presetId ?? ''} onChange={(e) => assign(mode, s, e.target.value)}>
                         <option value="">—</option>
-                        {presets.filter((x) => x.mode === mode).map((x) => (
+                        {presets.filter((x) => x.device === device && x.mode === mode).map((x) => (
                           <option key={x.id} value={x.id}>
                             {x.favorite ? '★ ' : ''}{x.name}
                           </option>
@@ -100,9 +101,9 @@ export function TracksView({ tracks, presets, onChange }: Props) {
                       </select>
                       {p && (
                         <small>
-                          {findModule(p.device, p.mode, 'engine', p.data.engine.id)?.label}
-                          {p.data.fx.enabled && p.data.fx.id ? ` · ${p.data.fx.id}` : ''}
-                          {p.data.lfo.enabled && p.data.lfo.id ? ` · ${p.data.lfo.id}` : ''}
+                          {findModule(p.device, p.mode, 'engine', p.data.engine?.id)?.label}
+                          {p.data.fx?.enabled && p.data.fx.id ? ` · ${p.data.fx.id}` : ''}
+                          {p.data.lfo?.enabled && p.data.lfo.id ? ` · ${p.data.lfo.id}` : ''}
                         </small>
                       )}
                     </div>

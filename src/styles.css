@@ -1,17 +1,26 @@
 :root {
-  --bg: #111214; --panel: #1a1c1f; --line: #2b2e33; --text: #e6e6e6; --dim: #8b9099; --accent: #e8e8e8;
+  --bg: #111214; --panel: #1a1c1f; --line: #2b2e33; --text: #e6e6e6; --dim: #8b9099;
+  --field: #23262a; --hover: #202328; --active: #2a2e34; --active-strong: #34383e; --on-primary: #111; --star: #f5c542;
   --blue: #4f7be0; --ochre: #c49a58; --gray: #9aa0a8; --orange: #f0452a;
+  --dark: #6d737c; --mid: #959ba4; --light: #bfc4cb; --white: #f2f2f2;
   color-scheme: dark;
+}
+:root[data-theme=light] {
+  --bg: #f4f4f1; --panel: #fff; --line: #d9d9d3; --text: #1b1c1e; --dim: #6a6f77;
+  --field: #f0f0ec; --hover: #f0f0ec; --active: #e6e6e0; --active-strong: #dcdcd4; --on-primary: #fff; --star: #d99a00;
+  --blue: #2f5fcf; --ochre: #a67a2e; --gray: #7b828b; --orange: #e03a1f;
+  --dark: #2f3237; --mid: #5c626a; --light: #8a9099; --white: #b3b8bf;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
-button, input, select, textarea { font: inherit; color: inherit; background: #23262a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--dim); }
 button:disabled { opacity: .45; cursor: default; }
-button.primary { background: var(--text); color: #111; border-color: var(--text); }
+button.primary { background: var(--text); color: var(--on-primary); border-color: var(--text); }
 button.danger { color: var(--orange); }
-button.active { background: #34383e; }
+button.active { background: var(--active-strong); }
 input[type=checkbox] { padding: 0; }
 textarea { width: 100%; resize: vertical; }
 .error { color: var(--orange); }
@@ -26,8 +35,8 @@ aside { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 
 aside ul { list-style: none; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 aside li { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; }
 aside li:last-child { border-bottom: 0; }
-aside li:hover { background: #202328; }
-aside li.active { background: #2a2e34; }
+aside li:hover { background: var(--hover); }
+aside li.active { background: var(--active); }
 aside li small, .slot small { color: var(--dim); }
 .tracks aside li { flex-direction: row; justify-content: space-between; }
 .filters, .new { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -44,7 +53,7 @@ aside li small, .slot small { color: var(--dim); }
 .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bar .name { flex: 1; font-size: 18px; min-width: 160px; }
 .star { font-size: 20px; padding: 2px 10px; }
-.star.on { color: #f5c542; }
+.star.on { color: var(--star); }
 .meta { display: grid; gap: 8px; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
@@ -53,12 +62,13 @@ aside li small, .slot small { color: var(--dim); }
 .card header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .card h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 600; flex: 1; }
 .card header select { min-width: 160px; }
-.tcode { font-weight: 700; background: #2a2e34; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+.tcode { font-weight: 700; background: var(--active); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
 .fixed { color: var(--dim); }
 
 .enc-grid { display: grid; grid-template-columns: 80px repeat(4, minmax(0, 1fr)); gap: 6px 8px; align-items: stretch; }
 .enc-head { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding-bottom: 2px; border-bottom: 2px solid; }
 .blue { --c: var(--blue); } .ochre { --c: var(--ochre); } .gray { --c: var(--gray); } .orange { --c: var(--orange); }
+.dark { --c: var(--dark); } .mid { --c: var(--mid); } .light { --c: var(--light); } .white { --c: var(--white); }
 .enc-head { color: var(--c); border-color: var(--c); }
 .layer { color: var(--dim); font-size: 12px; align-self: center; }
 .cell { display: flex; flex-direction: column; gap: 3px; border-left: 3px solid var(--c); padding-left: 8px; }
@@ -77,3 +87,5 @@ aside li small, .slot small { color: var(--dim); }
   aside { position: static; max-height: 40vh; }
   .enc-grid { grid-template-columns: 56px repeat(4, minmax(0, 1fr)); }
 }
+
+.spacer { flex: 1; }

@@ -1,8 +1,7 @@
-import type { DeviceId, Layer, Mode, ModuleKind, ModuleState, ParamDef } from '../types'
+import type { DeviceId, Layer, LayoutEntry, Mode, ModuleState, ParamDef } from '../types'
 import { paramKey } from '../types'
-import { T_CODES, findModule, modulesFor } from '../catalog'
+import { catalogs, findModule, modulesFor } from '../catalog'
 
-const ENCODERS = ['blue', 'ochre', 'gray', 'orange'] as const
 const LAYERS: { id: Layer; label: string }[] = [
   { id: 'turn', label: 'turn' },
   { id: 'tap', label: 'tap' },
@@ -13,21 +12,22 @@ const LAYERS: { id: Layer; label: string }[] = [
 interface Props {
   device: DeviceId
   mode: Mode
-  kind: ModuleKind
+  entry: LayoutEntry
   state: ModuleState
   onChange: (s: ModuleState) => void
 }
 
-export function ModuleCard({ device, mode, kind, state, onChange }: Props) {
+export function ModuleCard({ device, mode, entry, state, onChange }: Props) {
+  const { kind, optional = false } = entry
+  const encoders = catalogs[device].encoders
   const options = modulesFor(device, mode, kind)
-  const optional = kind === 'fx' || kind === 'lfo'
   const def = findModule(device, mode, kind, state.id)
 
   const select = (id: string) =>
     onChange(id ? { id, enabled: true, params: {} } : { id: null, enabled: false, params: {} })
 
   const setParam = (p: ParamDef, raw: string) => {
-    const v = p.options ? raw || null : raw === '' ? null : Number(raw)
+    const v = p.options || p.text ? raw || null : raw === '' ? null : Number(raw)
     onChange({ ...state, params: { ...state.params, [paramKey(p)]: v } })
   }
 
@@ -36,8 +36,8 @@ export function ModuleCard({ device, mode, kind, state, onChange }: Props) {
   return (
     <section className={`card${optional && def && !state.enabled ? ' off' : ''}`}>
       <header>
-        <span className="tcode">{T_CODES[kind]}</span>
-        <h3>{kind}</h3>
+        <span className="tcode">{entry.code}</span>
+        <h3>{entry.title}</h3>
         {options.length > 1 || optional ? (
           <select value={state.id ?? ''} onChange={(e) => select(e.target.value)}>
             {optional && <option value="">— none —</option>}
@@ -62,14 +62,14 @@ export function ModuleCard({ device, mode, kind, state, onChange }: Props) {
         <>
           <div className="enc-grid">
             <span />
-            {ENCODERS.map((e) => (
-              <span key={e} className={`enc-head ${e}`}>
-                {e}
+            {encoders.map((e) => (
+              <span key={e.id} className={`enc-head ${e.id}`}>
+                {e.label}
               </span>
             ))}
             {layers.map((l) => (
-              <Row key={l.id} label={l.label}>
-                {ENCODERS.map((e) => {
+              <Row key={l.id} label={def.layerLabels?.[l.id] ?? l.label}>
+                {encoders.map(({ id: e }) => {
                   const p = def.params.find((x) => x.layer === l.id && x.encoder === e)
                   if (!p) return <span key={e} className="cell empty" />
                   const v = state.params[paramKey(p)]
@@ -83,6 +83,8 @@ export function ModuleCard({ device, mode, kind, state, onChange }: Props) {
                             <option key={o}>{o}</option>
                           ))}
                         </select>
+                      ) : p.text ? (
+                        <input type="text" placeholder="—" value={(v as string | null) ?? ''} onChange={(ev) => setParam(p, ev.target.value)} />
                       ) : (
                         <input type="number" inputMode="decimal" placeholder="—" value={(v as number | null) ?? ''} onChange={(ev) => setParam(p, ev.target.value)} />
                       )}

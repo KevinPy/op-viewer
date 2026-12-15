@@ -42,6 +42,8 @@ const all = (sql: string, params: (string | number | null)[] = []): Row[] => {
   st.free()
   return rows
 }
+if (!all('PRAGMA table_info(tracks)').some((c) => c.name === 'device')) db.exec("ALTER TABLE tracks ADD COLUMN device TEXT NOT NULL DEFAULT 'op1'")
+
 const run = (sql: string, params: (string | number | null)[] = []) => {
   db.run(sql, params)
   const changes = db.getRowsModified()
@@ -59,7 +61,7 @@ const toPreset = (r: Row): Preset => ({
 const loadTracks = (): Track[] => {
   const slots = all('SELECT * FROM track_slots ORDER BY mode, slot')
   return all('SELECT * FROM tracks ORDER BY id DESC').map((t) => ({
-    id: t.id, name: t.name, notes: t.notes, createdAt: t.created_at,
+    id: t.id, device: t.device, name: t.name, notes: t.notes, createdAt: t.created_at,
     slots: slots.filter((s) => s.track_id === t.id).map((s) => ({ mode: s.mode as Mode, slot: s.slot, presetId: s.preset_id })),
   }))
 }
@@ -79,7 +81,7 @@ export const localApi: typeof httpApi = {
   deletePreset: async (id) => void run('DELETE FROM presets WHERE id=?', [id]),
 
   tracks: async () => loadTracks(),
-  createTrack: async (name) => track(run('INSERT INTO tracks (name) VALUES (?)', [name.trim()]).id),
+  createTrack: async (name, device) => track(run('INSERT INTO tracks (name, device) VALUES (?,?)', [name.trim(), device]).id),
   updateTrack: async (id, t) => (run('UPDATE tracks SET name=?, notes=? WHERE id=?', [t.name.trim(), t.notes, id]), track(id)),
   deleteTrack: async (id) => void run('DELETE FROM tracks WHERE id=?', [id]),
   setSlot: async (id, mode, slot, presetId) => {
