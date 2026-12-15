@@ -3,6 +3,7 @@ import initSqlJs, { type Database } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import type { Mode, Preset, PresetInput, Track } from '../types'
 import type { httpApi } from './http'
+import { catalogs } from '../catalog'
 
 const KEY = 'op-presets.sqlite'
 
@@ -86,7 +87,10 @@ export const localApi: typeof httpApi = {
   deleteTrack: async (id) => void run('DELETE FROM tracks WHERE id=?', [id]),
   setSlot: async (id, mode, slot, presetId) => {
     if (presetId === null) run('DELETE FROM track_slots WHERE track_id=? AND mode=? AND slot=?', [id, mode, slot])
-    else run('INSERT OR REPLACE INTO track_slots (track_id, mode, slot, preset_id) VALUES (?,?,?,?)', [id, mode, slot, presetId])
+    else {
+      if (catalogs[track(id).device].singleGrid) run('DELETE FROM track_slots WHERE track_id=? AND slot=?', [id, slot])
+      run('INSERT OR REPLACE INTO track_slots (track_id, mode, slot, preset_id) VALUES (?,?,?,?)', [id, mode, slot, presetId])
+    }
     return track(id)
   },
 }

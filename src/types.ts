@@ -44,6 +44,8 @@ export interface DeviceCatalog {
   encoders: EncoderDef[]
   layout: LayoutEntry[]
   slotTitle: Record<Mode, string>
+  /** true : une seule grille de 8 pistes, chaque piste prend un preset synth ou drum */
+  singleGrid?: boolean
   modes: Record<Mode, Partial<Record<ModuleKind, ModuleDef[]>>>
 }
 

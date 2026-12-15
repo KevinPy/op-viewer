@@ -137,7 +137,8 @@ export const opxy: DeviceCatalog = {
     { kind: 'lfo', code: 'M4', title: 'lfo', optional: true },
     { kind: 'fx', code: 'FX', title: 'fx (référence)', optional: true },
   ],
-  slotTitle: { synth: 'synth · pistes 1–8', drum: 'drum · pistes 1–8' },
+  slotTitle: { synth: 'pistes 1–8', drum: 'pistes 1–8' },
+  singleGrid: true,
   modes: {
     synth: { engine: synthEngines, envelope: [envelope], filter: [filter], lfo, fx },
     drum: { engine: drumEngines, envelope: [envelope], filter: [filter], lfo, fx },

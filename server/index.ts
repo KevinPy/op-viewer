@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { existsSync } from 'node:fs'
 import { db } from './db'
+import { catalogs } from '../src/catalog'
 import type { Preset, PresetInput, Track, TrackSlot } from '../src/types'
 
 type Row = Record<string, any>
@@ -121,6 +122,8 @@ app.put('/api/tracks/:id/slots/:mode/:slot', async (c) => {
   } else {
     const p = db.prepare('SELECT mode FROM presets WHERE id=?').get(presetId) as Row | undefined
     if (!p || p.mode !== mode) return c.json({ error: 'preset not found or wrong mode' }, 400)
+    const t = db.prepare('SELECT device FROM tracks WHERE id=?').get(id) as Row | undefined
+    if (t && catalogs[t.device as keyof typeof catalogs]?.singleGrid) db.prepare('DELETE FROM track_slots WHERE track_id=? AND slot=?').run(id, n)
     db.prepare('INSERT OR REPLACE INTO track_slots (track_id, mode, slot, preset_id) VALUES (?,?,?,?)').run(id, mode, n, presetId)
   }
   const t = loadTracks(id)[0]

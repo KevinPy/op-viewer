@@ -15,6 +15,7 @@ const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8]
 export function TracksView({ device, tracks, presets, onChange }: Props) {
   const [sel, setSel] = useState<number | null>(tracks[0]?.id ?? null)
   const [name, setName] = useState('')
+  const single = !!catalogs[device].singleGrid
   const track = tracks.find((t) => t.id === sel)
   const [draft, setDraft] = useState({ name: '', notes: '' })
 
@@ -30,7 +31,10 @@ export function TracksView({ device, tracks, presets, onChange }: Props) {
     setName('')
   }
 
-  const assign = async (mode: Mode, slot: number, v: string) => onChange(await api.setSlot(track!.id, mode, slot, v ? Number(v) : null))
+  const assign = async (curMode: Mode, slot: number, v: string) => {
+    const m = presets.find((x) => x.id === Number(v))?.mode ?? curMode
+    onChange(await api.setSlot(track!.id, m, slot, v ? Number(v) : null))
+  }
 
   const sheet = (t: Track) =>
     [t.name, ...(['synth', 'drum'] as const).flatMap((mode) =>
@@ -51,7 +55,7 @@ export function TracksView({ device, tracks, presets, onChange }: Props) {
           {tracks.map((t) => (
             <li key={t.id} className={t.id === sel ? 'active' : ''} onClick={() => setSel(t.id)}>
               {t.name}
-              <small>{t.slots.length}/16</small>
+              <small>{t.slots.length}/{catalogs[device].singleGrid ? 8 : 16}</small>
             </li>
           ))}
         </ul>
@@ -79,23 +83,24 @@ export function TracksView({ device, tracks, presets, onChange }: Props) {
           </div>
           <textarea rows={2} placeholder="notes (tempo, tonalité…)" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
 
-          {(['synth', 'drum'] as const).map((mode) => (
+          {(single ? (['synth'] as const) : (['synth', 'drum'] as const)).map((mode) => (
             <section key={mode} className="card">
               <header>
                 <h3>{catalogs[device].slotTitle[mode]}</h3>
               </header>
               <div className="slots">
                 {SLOTS.map((s) => {
-                  const cur = track.slots.find((x) => x.mode === mode && x.slot === s)
+                  const cur = track.slots.find((x) => (single || x.mode === mode) && x.slot === s)
                   const p = presets.find((x) => x.id === cur?.presetId)
+                  const list = presets.filter((x) => x.device === device && (single || x.mode === mode))
                   return (
                     <div key={s} className="slot">
                       <b>{s}</b>
-                      <select value={cur?.presetId ?? ''} onChange={(e) => assign(mode, s, e.target.value)}>
+                      <select value={cur?.presetId ?? ''} onChange={(e) => assign(cur?.mode ?? mode, s, e.target.value)}>
                         <option value="">—</option>
-                        {presets.filter((x) => x.device === device && x.mode === mode).map((x) => (
+                        {list.map((x) => (
                           <option key={x.id} value={x.id}>
-                            {x.favorite ? '★ ' : ''}{x.name}
+                            {x.favorite ? '★ ' : ''}{single ? `${x.mode} · ` : ''}{x.name}
                           </option>
                         ))}
                       </select>
